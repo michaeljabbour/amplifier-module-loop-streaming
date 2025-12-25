@@ -41,6 +41,7 @@ async def mount(coordinator: ModuleCoordinator, config: dict[str, Any] | None = 
         lambda: [
             "session:start",  # When session begins
             "session:end",  # When session completes
+            # Note: orchestrator:complete carries the response content
         ],
     )
 
@@ -88,11 +89,15 @@ class StreamingOrchestrator:
             full_response += token
             iteration_count = iteration
 
-        # Emit orchestrator complete event
+        # Emit orchestrator complete event with full response content
+        # This is the canonical event for "response ready" - hooks/UI bridges
+        # should listen for this to get the complete assistant response
         await hooks.emit(
             ORCHESTRATOR_COMPLETE,
             {
                 "orchestrator": "loop-streaming",
+                "content": full_response,  # Complete assistant response
+                "role": "assistant",
                 "turn_count": iteration_count,
                 "status": "success" if full_response else "incomplete",
             },
